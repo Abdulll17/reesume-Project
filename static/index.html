@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeLens — AI ATS Resume Analyzer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#fafafa;--card:#fff;--fg:#18181b;--mut:#71717a;--line:#e4e4e7;--soft:#f4f4f5;--green:#15803d;--red:#b91c1c;--amber:#b45309}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 Inter,Segoe UI,Arial,sans-serif}
+main{max-width:1080px;margin:auto;padding:26px 18px 70px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:44px}
+.logo{font-weight:750;font-size:19px;display:flex;align-items:center;gap:10px}.mark{width:34px;height:34px;border-radius:10px;background:#18181b;color:white;display:grid;place-items:center}
+.pill{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:30px;padding:4px 11px}
+h1{font-size:clamp(30px,5vw,43px);line-height:1.12;letter-spacing:-1.5px;margin:0 0 12px}.lead{color:var(--mut);max-width:670px;margin:0 0 28px}
+.grid{display:grid;gap:18px}.two{grid-template-columns:1fr 1fr}.wide{grid-template-columns:2fr 3fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 15px}
+textarea,input{width:100%;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:11px 12px;outline:none}
+textarea{min-height:245px;resize:vertical}textarea:focus,input:focus{border-color:#52525b}
+label{display:block;font-size:12px;color:var(--mut);font-weight:600;margin:12px 0 5px}
+button{border:1px solid var(--line);background:white;color:var(--fg);border-radius:9px;padding:9px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button:hover{background:var(--soft)}button.primary{background:#18181b;color:white;border-color:#18181b}button.primary:hover{opacity:.88}
+button:disabled{opacity:.5;cursor:not-allowed}.full{width:100%;padding:14px;margin-top:18px;font-size:15px}
+.tabs{display:flex;gap:5px;background:var(--soft);padding:3px;border-radius:9px}.tabs button{border:0;background:transparent;padding:6px 10px}.tabs button.active{background:white;box-shadow:0 1px 3px #0002}
+.drop{min-height:245px;border:2px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;cursor:pointer}.drop:hover{background:var(--soft)}
+.muted{color:var(--mut)}.small{font-size:12px}.error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:12px;margin-top:15px}
+.note{text-align:center;color:var(--mut);font-size:12px}.progress{height:7px;background:var(--soft);border-radius:20px;overflow:hidden;margin-top:12px}.progress div{height:100%;width:5%;background:#18181b;transition:width .3s}
+.gauge{width:176px;height:176px;position:relative;margin:0 auto}.gauge svg{transform:rotate(-90deg)}.gauge .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.gauge b{font-size:48px;line-height:1}.gauge span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.tag{display:inline-block;border:1px solid;border-radius:30px;padding:3px 9px;font-size:12px;margin:3px}.good{color:var(--green);background:#f0fdf4;border-color:#bbf7d0}.bad{color:var(--red);background:#fef2f2;border-color:#fecaca}.warn{color:var(--amber);background:#fffbeb;border-color:#fde68a}
+.cat{margin:15px 0}.cathead{display:flex;justify-content:space-between;font-size:13px}.track{height:7px;background:var(--soft);border-radius:10px;margin-top:6px;overflow:hidden}.track div{height:100%;background:#18181b;border-radius:10px}
+.flag,.rewrite{border:1px solid var(--line);border-radius:10px;padding:13px;margin:10px 0}.rewrite .old{background:#fef2f2;padding:10px;border-radius:7px}.rewrite .new{background:#f0fdf4;padding:10px;border-radius:7px;margin-top:8px}
+.result-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:22px 0 15px}.hidden{display:none!important}
+@media(max-width:760px){.two,.wide{grid-template-columns:1fr}.top{margin-bottom:30px}main{padding:20px 13px 50px}.card{padding:16px}textarea{min-height:210px}}
+@media print{.no-print{display:none!important}body{background:white}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="logo"><span class="mark">◎</span>ResumeLens</div>
+    <span class="pill">AI ATS Resume Analyzer</span>
+  </div>
+  <section id="entry">
+    <h1>Beat the ATS.<br>Land the interview.</h1>
+    <p class="lead">Compare your resume with a job description. Get an ATS match score, keyword gaps, recruiter-style feedback and stronger bullet points.</p>
+    <div class="grid two">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+          <h2 style="margin:0">Your resume</h2>
+          <div class="tabs"><button id="uploadTab" class="active">Upload PDF</button><button id="pasteTab">Paste text</button></div>
+        </div>
+        <div id="uploadPane">
+          <input id="pdfFile" type="file" accept=".pdf,application/pdf" hidden>
+          <div class="drop" id="drop">
+            <div style="font-size:30px">↑</div><b>Choose or drop your resume PDF</b>
+            <span class="muted small">Text-based PDF · Maximum 5 MB</span>
+          </div>
+          <div id="fileInfo" class="small muted" style="margin-top:9px"></div>
+        </div>
+        <div id="pastePane" class="hidden"><textarea id="resumeText" placeholder="Paste your complete resume text here..."></textarea></div>
+      </div>
+      <div class="card">
+        <h2>Target job</h2>
+        <textarea id="jobText" style="min-height:205px" placeholder="Paste the full job description here..."></textarea>
+        <label for="role">Target role / industry (optional)</label>
+        <input id="role" maxlength="200" placeholder="e.g. Data Analyst Intern">
+      </div>
+    </div>
+    <div id="error" class="error hidden" role="alert"></div>
+    <button id="analyze" class="primary full">✦ Analyze my resume</button>
+    <p class="note">Your resume is processed for this analysis and is not saved by this app.</p>
+  </section>
+  <section id="loading" class="hidden">
+    <div class="card"><b id="loadingText">Preparing your analysis…</b><div class="progress"><div id="progressBar"></div></div></div>
+  </section>
+  <section id="results" class="hidden"></section>
+</main>
+<script>
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $=id=>document.getElementById(id);
+let resume="", fileName="", mode="upload", result=null;
+const steps=["Reading your resume…","Matching skills and keywords…","Evaluating experience and impact…","Preparing recruiter feedback…"];
+function showError(msg){$("error").textContent=msg;$("error").classList.remove("hidden")}
+function clearError(){$("error").classList.add("hidden")}
+function setMode(next){mode=next;$("uploadPane").classList.toggle("hidden",next!=="upload");$("pastePane").classList.toggle("hidden",next!=="paste");$("uploadTab").classList.toggle("active",next==="upload");$("pasteTab").classList.toggle("active",next==="paste")}
+$("uploadTab").onclick=()=>setMode("upload");$("pasteTab").onclick=()=>setMode("paste");
+$("drop").onclick=()=>$("pdfFile").click();
+$("drop").ondragover=e=>{e.preventDefault();$("drop").style.background="#f4f4f5"};
+$("drop").ondragleave=()=> $("drop").style.background="";
+$("drop").ondrop=e=>{e.preventDefault();$("drop").style.background="";if(e.dataTransfer.files[0])readPdf(e.dataTransfer.files[0])};
+$("pdfFile").onchange=e=>{if(e.target.files[0])readPdf(e.target.files[0])};
+async function readPdf(file){
+ clearError();
+ if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf"))return showError("Please choose a PDF file.");
+ if(file.size>5*1024*1024)return showError("The PDF is larger than 5 MB.");
+ try{
+  if(!window.pdfjsLib)throw new Error("PDF reader could not load. Check your internet connection or paste the resume text.");
+  $("fileInfo").textContent="Extracting text…";
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  let text="";
+  for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p);const content=await page.getTextContent();text+=content.items.map(x=>x.str).join(" ")+"\n";}
+  text=text.replace(/\s+/g," ").trim();
+  if(text.length<100)throw new Error("No selectable text found. This may be a scanned PDF. Please paste your resume text instead.");
+  resume=text;fileName=file.name;$("fileInfo").textContent=`✓ ${file.name} — ${text.length.toLocaleString()} characters extracted`;
+ }catch(e){resume="";fileName="";$("fileInfo").textContent="";showError(e.message||"Could not read this PDF.");}
+}
+function tone(n){return n>75?"good":n>=50?"warn":"bad"}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function analyze(){
+ clearError();
+ const cv=mode==="paste"?$("resumeText").value:resume;
+ const jd=$("jobText").value.trim(),role=$("role").value.trim();
+ if(cv.trim().length<100)return showError("Add your resume first. Upload a text-based PDF or paste at least a few lines.");
+ if(jd.length<50)return showError("Paste the full job description (at least a few sentences).");
+ if(cv.length>30000||jd.length>30000)return showError("Keep the resume and job description under 30,000 characters each.");
+ $("entry").classList.add("hidden");$("loading").classList.remove("hidden");
+ let i=0;$("loadingText").textContent=steps[0];$("progressBar").style.width="8%";
+ const timer=setInterval(()=>{i=(i+1)%steps.length;$("loadingText").textContent=steps[i];$("progressBar").style.width=Math.min(90,15+i*22)+"%"},1800);
+ try{
+  const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resume:cv,job_description:jd,role})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.detail||"Analysis failed.");
+  result=data;renderResults(data);
+ }catch(e){
+  $("loading").classList.add("hidden");$("entry").classList.remove("hidden");showError(e.message||"Could not connect to the server.");
+ }finally{clearInterval(timer)}
+}
+$("analyze").onclick=analyze;
+function category(label,n){return `<div class="cat"><div class="cathead"><span>${label}</span><b>${n}%</b></div><div class="track"><div style="width:${n}%"></div></div></div>`}
+function renderResults(r){
+ $("loading").classList.add("hidden");$("results").classList.remove("hidden");
+ const score=r.overallScore,stroke=2*Math.PI*78,offset=stroke*(1-score/100);
+ const matched=r.matchedKeywords||[],missing=r.missingKeywords||[],flags=r.redFlags||[],rewrites=r.bulletRewrites||[];
+ $("results").innerHTML=`
+ <div class="result-head no-print"><h2 style="font-size:20px;text-transform:none;letter-spacing:0;margin:0">Your analysis results</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="download">↓ Download report</button><button class="primary" id="again">Analyze another</button></div></div>
+ <div class="grid wide" style="margin-bottom:18px">
+  <div class="card" style="text-align:center"><div class="gauge"><svg width="176" height="176"><circle cx="88" cy="88" r="78" fill="none" stroke="#f4f4f5" stroke-width="13"/><circle cx="88" cy="88" r="78" fill="none" stroke="${score>75?"#15803d":score>=50?"#b45309":"#b91c1c"}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${stroke}" stroke-dashoffset="${offset}"/></svg><div class="center"><b>${score}</b><span>ATS score</span></div></div><span class="tag ${tone(score)}">${score>75?"Strong match":score>=50?"Moderate match":"Weak match"}</span><p class="muted">${safe(r.summary)}</p></div>
+  <div class="card"><h2>Category breakdown</h2>${category("Keyword match",r.categories.keywordMatch)}${category("Impact & metrics",r.categories.impactMetrics)}${category("Formatting / structure",r.categories.formatting)}${category("Experience alignment",r.categories.experienceAlignment)}</div>
+ </div>
+ <div class="grid two" style="margin-bottom:18px">
+  <div class="card"><h2>✓ Matched keywords (${matched.length})</h2>${matched.length?matched.map(x=>`<span class="tag good">${safe(x)}</span>`).join(""):'<p class="muted">No matched keywords listed.</p>'}</div>
+  <div class="card"><h2>Missing keywords (${missing.length})</h2>${missing.length?missing.map(x=>`<span class="tag ${x.priority==="high"?"bad":"warn"}">${safe(x.keyword)}</span>`).join(""):'<p class="muted">No significant keyword gaps listed.</p>'}<p class="small muted">Red = high priority · Amber = medium priority</p></div>
+ </div>
+ <div class="card" style="margin-bottom:18px"><h2>⚠ Red flags & weaknesses</h2>${flags.length?flags.map(f=>`<div class="flag"><span class="tag ${f.severity==="high"?"bad":f.severity==="medium"?"warn":""}">${safe(f.severity)}</span><b>${safe(f.title)}</b><div class="muted">${safe(f.detail)}</div></div>`).join(""):'<p class="muted">No major red flags listed.</p>'}</div>
+ <div class="card"><h2>✦ AI bullet-point rewrites</h2>${rewrites.length?rewrites.map((b,i)=>`<div class="rewrite"><b>Bullet ${i+1}</b><div class="old"><small>ORIGINAL</small><div>${safe(b.original)}</div></div><p class="small muted">${safe(b.problem)}</p><div class="new"><small>REWRITTEN</small><div>${safe(b.rewritten)}</div><button class="copy no-print" data-i="${i}" style="margin-top:8px">Copy rewrite</button></div></div>`).join(""):'<p class="muted">No suitable bullet points were returned for rewriting.</p>'}<p class="small muted">Replace bracketed placeholders such as [X%] with your real results. Never claim figures that you cannot verify.</p></div>`;
+ $("again").onclick=()=>{$("results").classList.add("hidden");$("entry").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})};
+ $("download").onclick=downloadReport;
+ document.querySelectorAll(".copy").forEach(b=>b.onclick=async()=>{const txt=rewrites[Number(b.dataset.i)].rewritten;try{await navigator.clipboard.writeText(txt);b.textContent="✓ Copied"}catch(e){b.textContent="Select and copy text"}});
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function reportText(r){
+ const lines=["# ResumeLens — ATS Analysis Report","",`**Generated:** ${new Date().toLocaleString()}`,"",`## Overall ATS Match Score: ${r.overallScore}/100`,"",r.summary,"","## Category breakdown","", "| Category | Score |","|---|---:|",`| Keyword match | ${r.categories.keywordMatch}% |`,`| Impact & metrics | ${r.categories.impactMetrics}% |`,`| Formatting / structure | ${r.categories.formatting}% |`,`| Experience alignment | ${r.categories.experienceAlignment}% |`,"","## Matched keywords","",...(r.matchedKeywords||[]).map(x=>"- "+x),"","## Missing keywords","",...(r.missingKeywords||[]).map(x=>`- ${x.keyword} (${x.priority} priority)`),"","## Red flags","",...(r.redFlags||[]).map(x=>`- **${x.severity.toUpperCase()} — ${x.title}:** ${x.detail}`),"","## Bullet point rewrites",""];
+ (r.bulletRewrites||[]).forEach((x,i)=>lines.push(`### ${i+1}. Original`,x.original,"",`**Issue:** ${x.problem}`,"",`**Rewrite:** ${x.rewritten}`,""));
+ return lines.join("\n");
+}
+function downloadReport(){const blob=new Blob([reportText(result)],{type:"text/markdown"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="resumelens-analysis-report.md";a.click();URL.revokeObjectURL(a.href)}
+</script>
+</body></html>
